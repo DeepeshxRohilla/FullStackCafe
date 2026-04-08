@@ -49,9 +49,17 @@
             <div class="product-card bg-white rounded-[2.5rem] shadow-sm border border-stone-100 overflow-hidden hover:shadow-2xl transition-all duration-500 cursor-pointer group"
                  data-name="<%= p.name %>" data-price="₹<%= p.price %>" data-desc="<%= p.description %>" data-img="<%= p.image %>" data-id="<%= p._id %>"
                  onclick="handleModalOpen(this)">
-                <div class="overflow-hidden">
-                    <img src="<%= p.image %>" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=500'">
+                
+                <div class="overflow-hidden relative">
+                    <img src="<%= p.image %>" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500 <%= p.isAvailable ? '' : 'grayscale opacity-60' %>" onerror="this.src='https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=500'">
+                    
+                    <% if (!p.isAvailable) { %>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="bg-white/90 px-6 py-2 rounded-full text-stone-900 font-black uppercase text-[10px] tracking-widest shadow-xl border border-stone-200">Sold Out</span>
+                        </div>
+                    <% } %>
                 </div>
+
                 <div class="p-8 product-content">
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-xl font-bold text-stone-800"><%= p.name %></h3>
@@ -64,9 +72,15 @@
                         <% } %>
                     </div>
                     
-                    <button onclick="event.stopPropagation(); addToCart('<%= p._id %>')" class="w-full mt-6 bg-[#1C1917] text-white py-4 rounded-2xl font-bold hover:bg-[#EA580C] transition transform active:scale-95 shadow-lg">
-                        Add to Cart
-                    </button>
+                    <% if (p.isAvailable) { %>
+                        <button onclick="event.stopPropagation(); addToCart('<%= p._id %>')" class="w-full mt-6 bg-[#1C1917] text-white py-4 rounded-2xl font-bold hover:bg-[#EA580C] transition transform active:scale-95 shadow-lg">
+                            Add to Cart
+                        </button>
+                    <% } else { %>
+                        <button disabled class="w-full mt-6 bg-stone-100 text-stone-400 py-4 rounded-2xl font-bold cursor-not-allowed border border-dashed border-stone-200">
+                            Out of Stock ☕
+                        </button>
+                    <% } %>
                 </div>
             </div>
             <% }) %>
@@ -110,6 +124,35 @@
 <div id="toast" class="fixed top-0 left-1/2 -translate-x-1/2 bg-[#1C1917] text-white px-8 py-4 rounded-full font-bold shadow-2xl transition-all duration-300 opacity-0 -translate-y-full z-[200]">Item added to cart! ☕</div>
 
 <script>
+const PUBLIC_VAPID_KEY = 'BPyp3b9leWysjygCzu5PH6Bu_Xk-hUuyoU0fr7Pa1B6RrxmbBHk5dekQCbYj6TrEz75ptqWIQFJNAkSEPqNZoOU';
+const customerName = "<%= user ? user.name : '' %>";
+
+// Initialize Notifications and Service Worker
+if ('serviceWorker' in navigator && customerName) {
+    window.addEventListener('load', async () => {
+        try {
+            const register = await navigator.serviceWorker.register('/sw.js');
+            
+            // Check for notification permission
+            const permission = await Notification.requestPermission();
+            if (permission === 'granted') {
+                const subscription = await register.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: urlBase64ToUint8Array(PUBLIC_VAPID_KEY)
+                });
+
+                await fetch('/subscribe', {
+                    method: 'POST',
+                    body: JSON.stringify({ subscription, customerName }),
+                    headers: { 'content-type': 'application/json' }
+                });
+            }
+        } catch (err) {
+            console.error("Service Worker registration failed:", err);
+        }
+    });
+}
+
 function handleModalOpen(el) {
     const { name, price, desc, img, id } = el.dataset;
     document.getElementById('modalName').innerText = name;
@@ -121,16 +164,18 @@ function handleModalOpen(el) {
     document.getElementById('productModal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
 }
+
 function closeProductModal() {
     document.getElementById('productModal').classList.add('hidden');
     document.body.style.overflow = 'auto';
 }
+
 async function addToCart(productId) {
     try {
         const res = await fetch('/add-to-cart', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `productId=${productId}`
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ productId })
         });
         const data = await res.json();
         if (data.success) {
@@ -146,5 +191,18 @@ async function addToCart(productId) {
         }
     } catch (err) { console.error(err); }
 }
+
+// Utility function to convert VAPID key
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+}
 </script>
+
 <%- include('../partials/footer') %>

@@ -3,8 +3,7 @@
 <head>
     <title>Live Orders | Admin</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <meta http-equiv="refresh" content="30">
-</head>
+    </head>
 <body class="bg-stone-100 p-8 text-stone-900">
     <div class="max-w-7xl mx-auto">
         <div class="bg-stone-900 text-white p-8 rounded-[2.5rem] flex justify-between items-center mb-10 shadow-2xl">
@@ -51,8 +50,8 @@
 
                             <td class="p-8 font-black text-orange-600">₹<%= order.totalPrice || order.price %></td>
                             
-                            <td class="p-8" id="status-container-<%= order.orderId %>">
-                                <span class="status-badge px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest
+                            <td class="p-8">
+                                <span id="admin-status-<%= order.orderId %>" class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest
                                     <%= order.status === 'Completed' ? 'bg-green-100 text-green-700' : 
                                        order.status === 'Preparing' ? 'bg-blue-100 text-blue-700' : 
                                        'bg-orange-100 text-orange-600' %>">
@@ -62,11 +61,13 @@
 
                             <td class="p-8 flex justify-center" id="actions-<%= order.orderId %>">
                                 <% if (order.status === 'Pending') { %>
-                                    <button onclick="changeStatus('<%= order.orderId %>', 'Preparing')" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-xs font-bold hover:bg-blue-700 transition">Start Prep</button>
+                                    <button onclick="changeStatus('<%= order.orderId %>', 'Preparing')" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-xs font-bold hover:bg-blue-700 transition shadow-lg">Start Prep</button>
                                 <% } else if (order.status === 'Preparing') { %>
-                                    <button onclick="changeStatus('<%= order.orderId %>', 'Completed')" class="bg-green-600 text-white px-5 py-2 rounded-xl text-xs font-bold hover:bg-green-700 transition">Complete</button>
+                                    <button onclick="changeStatus('<%= order.orderId %>', 'Prepared')" class="bg-orange-600 text-white px-5 py-2 rounded-xl text-xs font-bold hover:bg-orange-700 transition shadow-lg">Mark Prepared</button>
+                                <% } else if (order.status === 'Prepared') { %>
+                                    <button onclick="changeStatus('<%= order.orderId %>', 'Completed')" class="bg-green-600 text-white px-5 py-2 rounded-xl text-xs font-bold hover:bg-green-700 transition shadow-lg">Finish Order</button>
                                 <% } else { %>
-                                    <span class="text-stone-300 italic text-sm font-bold">Served</span>
+                                    <span class="text-stone-300 italic text-sm font-bold">Order Served</span>
                                 <% } %>
                             </td>
                         </tr>
@@ -78,14 +79,21 @@
 
     <script>
     async function changeStatus(orderId, newStatus) {
-        const response = await fetch('/update-order-status', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId, status: newStatus })
-        });
+        try {
+            const response = await fetch('/update-order-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId, status: newStatus })
+            });
 
-        if (response.ok) {
-            location.reload(); 
+            if (response.ok) {
+                // Reloading ensures all buttons and UI states update correctly
+                location.reload(); 
+            } else {
+                alert("Failed to update status.");
+            }
+        } catch (err) {
+            console.error(err);
         }
     }
     </script>

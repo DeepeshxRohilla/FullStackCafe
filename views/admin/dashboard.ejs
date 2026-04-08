@@ -53,23 +53,35 @@
         <div id="menu-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             <% menu.forEach(item => { %>
                 <div class="menu-item bg-white p-6 rounded-[2.5rem] border border-stone-200 shadow-sm hover:shadow-xl transition-all relative group">
-                    <img src="<%= item.image %>" class="w-full h-40 object-cover rounded-3xl mb-4 shadow-md" onerror="this.src='https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=500'">
+                    <img src="<%= item.image %>" class="w-full h-40 object-cover rounded-3xl mb-4 shadow-md <%= item.isAvailable ? '' : 'grayscale opacity-50' %>" onerror="this.src='https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=500'">
                     
                     <div class="mb-4">
                         <div class="flex justify-between items-start">
                             <h3 class="font-bold text-stone-800 text-lg leading-tight"><%= item.name %></h3>
-                            <span class="font-black text-orange-600 ml-2">₹<%= item.price %></span>
+                            <span class="<%= item.isAvailable ? 'text-green-600' : 'text-red-600' %> text-[10px] font-black uppercase tracking-widest">
+                                <%= item.isAvailable ? 'In Stock' : 'Out Stock' %>
+                            </span>
                         </div>
                         <p class="text-[10px] text-stone-400 uppercase font-black tracking-widest mt-1"><%= item.category %></p>
                         <p class="text-xs text-stone-500 mt-2 h-8 overflow-hidden line-clamp-2 italic"><%= item.description %></p>
                     </div>
                     
-                    <form action="/admin/delete-product" method="POST" onsubmit="return confirm('Delete this item?')">
-                        <input type="hidden" name="productId" value="<%= item._id %>">
-                        <button type="submit" class="w-full bg-red-50 text-red-600 font-bold py-3 rounded-2xl hover:bg-red-600 hover:text-white transition-all text-xs uppercase tracking-widest">
-                            Remove Item
-                        </button>
-                    </form>
+                    <div class="space-y-2">
+                        <form action="/admin/toggle-stock" method="POST">
+                            <input type="hidden" name="productId" value="<%= item._id %>">
+                            <button type="submit" class="w-full py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all 
+                                <%= item.isAvailable ? 'border-amber-200 text-amber-600 hover:bg-amber-50' : 'border-green-200 text-green-600 hover:bg-green-50' %>">
+                                Mark <%= item.isAvailable ? 'Out of Stock' : 'In Stock' %>
+                            </button>
+                        </form>
+
+                        <form action="/admin/delete-product" method="POST" onsubmit="return confirm('Delete this item?')">
+                            <input type="hidden" name="productId" value="<%= item._id %>">
+                            <button type="submit" class="w-full bg-red-50 text-red-600 font-bold py-2.5 rounded-xl hover:bg-red-600 hover:text-white transition-all text-[10px] uppercase tracking-widest">
+                                Remove Item
+                            </button>
+                        </form>
+                    </div>
                 </div>
             <% }) %>
         </div>
