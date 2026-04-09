@@ -20,8 +20,8 @@ connectDB();
 app.use(morgan('dev')); // 2. Use Morgan (the 'dev' format is clean and colorful)
 
 // ====================== WEB PUSH CONFIG ======================
-const publicVapidKey = 'BPyp3b9leWysjygCzu5PH6Bu_Xk-hUuyoU0fr7Pa1B6RrxmbBHk5dekQCbYj6TrEz75ptqWIQFJNAkSEPqNZoOU';
-const privateVapidKey = '7pQZBvpV08THEwHzeN_E8bKJd3euYoox-SOkIhuDjdQ';
+const publicVapidKey = process.env.VAPID_PUBLIC_KEY;
+const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
 
 webpush.setVapidDetails('mailto:admin@cafe.com', publicVapidKey, privateVapidKey);
 
